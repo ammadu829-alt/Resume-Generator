@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Resume Generator</title>
+<style>
+  :root{
+    --ink:#1b1f23;
+    --paper:#fbfaf7;
+    --line:#d8d3c8;
+    --accent:#2f5d50;
+    --accent-soft:#e7efec;
+    --muted:#6b6459;
+    --mono:'JetBrains Mono', 'Courier New', monospace;
+    --serif:'Georgia', 'Times New Roman', serif;
+    --sans:-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:var(--sans); background:#eeece5; color:var(--ink);
+    display:flex; min-height:100vh;
+  }
+  #panel{
+    width:380px; flex-shrink:0; background:var(--paper); border-right:1px solid var(--line);
+    padding:24px; overflow-y:auto; height:100vh; position:sticky; top:0;
+  }
+  #panel h1{ font-size:18px; margin:0 0 4px; letter-spacing:.02em; }
+  #panel .sub{ font-size:12px; color:var(--muted); margin-bottom:20px; }
+  label{ display:block; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:14px 0 4px; }
+  input, textarea, select{
+    width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:4px;
+    font-family:var(--sans); font-size:13px; background:#fff; color:var(--ink); resize:vertical;
+  }
+  textarea{ min-height:56px; }
+  .row2{ display:flex; gap:8px; }
+  .row2 > div{ flex:1; }
+  .entry{ border:1px solid var(--line); border-radius:6px; padding:10px; margin-top:10px; background:#fff; }
+  .entry-head{ display:flex; justify-content:space-between; align-items:center; }
+  .entry-head span{ font-size:11px; color:var(--muted); font-weight:600; }
+  .rm{ background:none; border:none; color:#a33; cursor:pointer; font-size:12px; }
+  .add-btn{
+    margin-top:8px; width:100%; padding:7px; border:1px dashed var(--line); background:none;
+    border-radius:5px; font-size:12px; color:var(--accent); cursor:pointer;
+  }
+  .generate{
+    margin-top:24px; width:100%; padding:12px; background:var(--accent); color:#fff; border:none;
+    border-radius:6px; font-size:14px; font-weight:600; cursor:pointer; letter-spacing:.02em;
+  }
+  .generate:disabled{ opacity:.6; cursor:wait; }
+  .hint{ font-size:11px; color:var(--muted); margin-top:8px; line-height:1.5; }
+
+  #stage{ flex:1; padding:40px; display:flex; flex-direction:column; align-items:center; }
+  #toolbar{ width:800px; max-width:100%; display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+  #toolbar .status{ font-size:12px; color:var(--muted); }
+  #print-btn{ font-size:12px; padding:6px 12px; border:1px solid var(--line); background:#fff; border-radius:5px; cursor:pointer; }
+
+  #resume{
+    width:800px; max-width:100%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.08), 0 8px 24px rgba(0,0,0,.06);
+    padding:56px 60px; min-height:1000px;
+  }
+  #resume.empty{ display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:14px; }
+
+  /* ---- Template: modern ---- */
+  .r-modern .r-name{ font-family:var(--sans); font-size:30px; font-weight:700; letter-spacing:-.01em; }
+  .r-modern .r-role{ font-family:var(--sans); font-size:14px; color:var(--accent); font-weight:600; margin-top:2px; }
+  .r-modern .r-contact{ font-size:11.5px; color:var(--muted); margin-top:8px; }
+  .r-modern h2{ font-size:11.5px; text-transform:uppercase; letter-spacing:.1em; color:var(--accent); border-bottom:1px solid var(--accent-soft); padding-bottom:4px; margin:26px 0 10px; }
+  .r-modern .item-title{ font-weight:700; font-size:14px; }
+  .r-modern .item-sub{ font-size:12px; color:var(--muted); }
+  .r-modern .item-dates{ font-size:11px; color:var(--muted); float:right; }
+  .r-modern ul{ margin:6px 0 0; padding-left:18px; }
+  .r-modern li{ font-size:12.5px; line-height:1.55; margin-bottom:3px; }
+  .r-modern .skills-line{ font-size:12.5px; line-height:1.7; }
+  .r-modern .skill-chip{ display:inline-block; background:var(--accent-soft); color:var(--accent); padding:2px 9px; border-radius:10px; font-size:11px; margin:0 5px 5px 0; }
+
+  /* ---- Template: classic ---- */
+  .r-classic{ font-family:var(--serif); }
+  .r-classic .r-name{ font-size:28px; text-align:center; letter-spacing:.04em; }
+  .r-classic .r-role{ text-align:center; font-size:13px; font-style:italic; color:var(--muted); margin-top:2px; }
+  .r-classic .r-contact{ text-align:center; font-size:11.5px; color:var(--muted); margin-top:8px; }
+  .r-classic hr{ border:none; border-top:1px solid var(--ink); margin:18px 0 10px; }
+  .r-classic h2{ font-size:13px; letter-spacing:.08em; text-transform:uppercase; margin:22px 0 8px; text-align:center; }
+  .r-classic .item-title{ font-weight:700; font-size:13.5px; }
+  .r-classic .item-sub{ font-size:12px; font-style:italic; color:var(--muted); }
+  .r-classic .item-dates{ font-size:11px; float:right; color:var(--muted); }
+  .r-classic ul{ margin:5px 0 0; padding-left:20px; }
+  .r-classic li{ font-size:12.5px; line-height:1.6; margin-bottom:3px; }
+  .r-classic .skills-line{ text-align:center; font-size:12.5px; }
+
+  /* ---- Template: bold ---- */
+  .r-bold{ display:flex; gap:34px; padding:0; }
+  .r-bold .side{ width:230px; background:var(--ink); color:#fff; padding:40px 22px; }
+  .r-bold .main{ flex:1; padding:40px 40px 40px 0; }
+  .r-bold .r-name{ font-size:24px; font-weight:800; line-height:1.2; }
+  .r-bold .r-role{ font-size:12px; color:#b9d4c9; margin-top:6px; }
+  .r-bold .side h2{ font-size:10.5px; text-transform:uppercase; letter-spacing:.1em; color:#8fb9a8; margin:24px 0 8px; }
+  .r-bold .side p, .r-bold .side li{ font-size:11.5px; line-height:1.6; }
+  .r-bold .side ul{ padding-left:16px; margin:0; }
+  .r-bold .main h2{ font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--accent); border-bottom:2px solid var(--accent); display:inline-block; padding-bottom:2px; margin:20px 0 10px; }
+  .r-bold .item-title{ font-weight:700; font-size:14px; }
+  .r-bold .item-sub{ font-size:12px; color:var(--muted); }
+  .r-bold .item-dates{ font-size:11px; color:var(--muted); float:right; }
+  .r-bold ul.bullets{ margin:6px 0 0; padding-left:18px; }
+  .r-bold li{ font-size:12.5px; line-height:1.55; margin-bottom:3px; }
+
+  @media print{
+    #panel, #toolbar{ display:none; }
+    #stage{ padding:0; }
+    #resume{ box-shadow:none; width:100%; }
+    body{ background:#fff; }
+  }
+</style>
+</head>
+<body>
+
+<div id="panel">
+  <h1>Resume Generator</h1>
+  <div class="sub">Fill this once. Click Generate for a freshly worded, freshly formatted resume every time.</div>
+
+  <label>Full name</label>
+  <input id="f-name" value="Ammad">
+
+  <label>Target role</label>
+  <input id="f-target" value="Computer Science Undergraduate / Junior Web Developer">
+
+  <div class="row2">
+    <div><label>Email</label><input id="f-email" value="you@example.com"></div>
+    <div><label>Phone</label><input id="f-phone" value="+92 3XX XXXXXXX"></div>
+  </div>
+  <div class="row2">
+    <div><label>Location</label><input id="f-location" value="Islamabad, Pakistan"></div>
+    <div><label>Links</label><input id="f-links" value="github.com/yourhandle"></div>
+  </div>
+
+  <label>Education</label>
+  <textarea id="f-education">BS Computer Science, FAST-NUCES Islamabad (in progress)
+Coursework: OOP, Discrete Structures, Multivariable Calculus, C++, Pak Studies</textarea>
+
+  <label>Skills (comma separated)</label>
+  <textarea id="f-skills">C++, Java, Python, React, JavaScript, Supabase, Bootstrap 5, Git, OOP, SQL</textarea>
+
+  <label>Projects / Experience — one block per entry</label>
+  <div id="entries"></div>
+  <button class="add-btn" onclick="addEntry()">+ Add project / experience</button>
+
+  <button class="generate" id="gen-btn" onclick="generateResume()">Generate New Resume</button>
+  <div class="hint" id="status-hint">Each click produces different wording, bullet structure and layout — useful for A/B testing applications so you're not sending the identical resume everywhere.</div>
+</div>
+
+<div id="stage">
+  <div id="toolbar">
+    <div class="status" id="version-status">No version generated yet</div>
+    <button id="print-btn" onclick="window.print()">Print / Save as PDF</button>
+  </div>
+  <div id="resume" class="empty">Your generated resume will appear here.</div>
+</div>
+
+<script>
+let entryCount = 0;
+function addEntry(data){
+  entryCount++;
+  const id = 'e' + entryCount;
+  const div = document.createElement('div');
+  div.className = 'entry';
+  div.id = id;
+  div.innerHTML = `
+    <div class="entry-head"><span>Entry ${entryCount}</span><button class="rm" onclick="document.getElementById('${id}').remove()">remove</button></div>
+    <label>Title (role or project name)</label>
+    <input class="e-title" value="${data?.title || ''}">
+    <div class="row2">
+      <div><label>Org / context</label><input class="e-org" value="${data?.org || ''}"></div>
+      <div><label>Dates</label><input class="e-dates" value="${data?.dates || ''}"></div>
+    </div>
+    <label>What you did (raw notes, one idea per line — the AI will rewrite these)</label>
+    <textarea class="e-notes">${data?.notes || ''}</textarea>
+  `;
+  document.getElementById('entries').appendChild(div);
+}
+addEntry({title:'FLARE — Premium Fast Food Web App', org:'Personal project', dates:'2025 – ongoing',
+  notes:'Built single-file React app with Supabase backend and EmailJS\nFeatures: checkout, order tracking, spin-the-wheel rewards, referral program, admin panel\nDeployed on Vercel, styled with Bootstrap 5\nDebugged React rendering issues including a temporal dead zone bug'});
+addEntry({title:'Freelance web development (exploring)', org:'Fiverr / Upwork', dates:'2025 – present',
+  notes:'Learning to package coding skills as freelance services\nComfortable with React front-ends and basic PHP/MySQL backends'});
+
+function collectData(){
+  const entries = Array.from(document.querySelectorAll('.entry')).map(e => ({
+    title: e.querySelector('.e-title').value,
+    org: e.querySelector('.e-org').value,
+    dates: e.querySelector('.e-dates').value,
+    notes: e.querySelector('.e-notes').value
+  }));
+  return {
+    name: document.getElementById('f-name').value,
+    target: document.getElementById('f-target').value,
+    email: document.getElementById('f-email').value,
+    phone: document.getElementById('f-phone').value,
+    location: document.getElementById('f-location').value,
+    links: document.getElementById('f-links').value,
+    education: document.getElementById('f-education').value,
+    skills: document.getElementById('f-skills').value,
+    entries
+  };
+}
+
+let versionCount = 0;
+
+async function generateResume(){
+  const btn = document.getElementById('gen-btn');
+  const hint = document.getElementById('status-hint');
+  btn.disabled = true;
+  btn.textContent = 'Generating…';
+  const data = collectData();
+  const seed = Math.random().toString(36).slice(2) + Date.now();
+  const styleChoices = ['modern','classic','bold'];
+
+  const systemPrompt = `You are a professional resume writer. Rewrite the candidate's raw notes into sharp, achievement-oriented resume bullet points (action verb first, concrete and concise, no fluff, no first person). Vary sentence structure and word choice meaningfully between calls — do not reuse the same phrasing pattern every time. Return ONLY valid JSON, no markdown fences, no preamble, matching exactly this shape:
+{
+  "style": "modern" | "classic" | "bold",
+  "headline": "short professional headline/title, max 8 words",
+  "summary": "2-3 sentence professional summary, no first person pronouns",
+  "skills": ["grouped or individual skill strings, 6-12 items"],
+  "entries": [
+    {"title": "...", "org": "...", "dates": "...", "bullets": ["...", "..."]}
+  ]
+}
+Pick "style" yourself based on what best fits a ${data.target} candidate, but bias toward variety across repeated calls. Random seed for variety: ${seed}.`;
+
+  const userPrompt = `Candidate: ${data.name}
+Target role: ${data.target}
+Education: ${data.education}
+Raw skills list: ${data.skills}
+
+Raw experience/project notes to rewrite into bullets:
+${data.entries.map((e,i) => `[Entry ${i+1}] ${e.title} — ${e.org} (${e.dates})\n${e.notes}`).join('\n\n')}
+
+Rewrite this into resume content per the JSON schema. This is generation seed ${seed} — make wording and phrasing distinct from any previous version.`;
+
+  try{
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: [{ role: "user", content: userPrompt }]
+      })
+    });
+    const json = await response.json();
+    let text = json.content.map(b => b.text || '').join('\n').trim();
+    text = text.replace(/^```json/,'').replace(/^```/,'').replace(/```$/,'').trim();
+    const parsed = JSON.parse(text);
+    versionCount++;
+    renderResume(data, parsed);
+    document.getElementById('version-status').textContent = `Version ${versionCount} · style: ${parsed.style}`;
+    hint.textContent = 'Click again for another distinct version — wording, emphasis and layout will differ.';
+  }catch(err){
+    console.error(err);
+    hint.textContent = 'Something went wrong generating this version. Try again.';
+  }finally{
+    btn.disabled = false;
+    btn.textContent = 'Generate New Resume';
+  }
+}
+
+function renderResume(data, r){
+  const el = document.getElementById('resume');
+  el.classList.remove('empty');
+  const style = ['modern','classic','bold'].includes(r.style) ? r.style : 'modern';
+  const contact = [data.email, data.phone, data.location, data.links].filter(Boolean).join('  ·  ');
+  const skillsHtml = style === 'modern'
+    ? r.skills.map(s => `<span class="skill-chip">${escapeHtml(s)}</span>`).join('')
+    : escapeHtml(r.skills.join('  ·  '));
+
+  const entriesHtml = (title) => r.entries.map(e => `
+    <div class="item-dates">${escapeHtml(e.dates)}</div>
+    <div class="item-title">${escapeHtml(e.title)}</div>
+    <div class="item-sub">${escapeHtml(e.org)}</div>
+    <ul>${e.bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>
+  `).join('<div style="height:12px"></div>');
+
+  if(style === 'bold'){
+    el.className = 'r-bold';
+    el.innerHTML = `
+      <div class="side">
+        <div class="r-name">${escapeHtml(data.name)}</div>
+        <div class="r-role">${escapeHtml(r.headline)}</div>
+        <h2>Contact</h2>
+        <p>${escapeHtml(data.email)}<br>${escapeHtml(data.phone)}<br>${escapeHtml(data.location)}<br>${escapeHtml(data.links)}</p>
+        <h2>Education</h2>
+        <p>${escapeHtml(data.education).replace(/\n/g,'<br>')}</p>
+        <h2>Skills</h2>
+        <ul>${r.skills.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ul>
+      </div>
+      <div class="main">
+        <h2 style="border:none;margin-top:0;">Summary</h2>
+        <p style="font-size:12.5px;line-height:1.6;">${escapeHtml(r.summary)}</p>
+        <h2>Experience &amp; Projects</h2>
+        ${r.entries.map(e => `
+          <div class="item-dates">${escapeHtml(e.dates)}</div>
+          <div class="item-title">${escapeHtml(e.title)}</div>
+          <div class="item-sub">${escapeHtml(e.org)}</div>
+          <ul class="bullets">${e.bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>
+        `).join('<div style="height:10px"></div>')}
+      </div>
+    `;
+    return;
+  }
+
+  el.className = 'r-' + style;
+  el.innerHTML = `
+    <div class="r-name">${escapeHtml(data.name)}</div>
+    <div class="r-role">${escapeHtml(r.headline)}</div>
+    <div class="r-contact">${escapeHtml(contact)}</div>
+    ${style === 'classic' ? '<hr>' : ''}
+    <h2>Summary</h2>
+    <p style="font-size:12.5px;line-height:1.6;">${escapeHtml(r.summary)}</p>
+    <h2>Education</h2>
+    <div style="font-size:12.5px;line-height:1.6;">${escapeHtml(data.education).replace(/\n/g,'<br>')}</div>
+    <h2>Skills</h2>
+    <div class="skills-line">${skillsHtml}</div>
+    <h2>Experience &amp; Projects</h2>
+    ${entriesHtml()}
+  `;
+}
+
+function escapeHtml(str){
+  return String(str ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+</script>
+</body>
+</html>
